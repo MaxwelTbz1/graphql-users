@@ -3,6 +3,12 @@ import { ApolloServer } from "@apollo/server";
 import { startStandaloneServer } from "@apollo/server/standalone";
 import type { BaseContext } from "@apollo/server";
 
+import {
+  getUsers,
+  getUserById,
+  getUsersByName,
+} from "./services/user.service.js";
+
 const typeDefs = `#graphql
   type User {
     id: ID!
@@ -56,7 +62,9 @@ const resolvers = {
       return usersData.find((user) => user.id === args.id) ?? null;
     },
 
-    users: () => usersData,
+    users: async () => {
+  return await getUsers();
+},
     usersByName: (_parent: unknown, args: { name: string }) => {
       return usersData.filter((user) =>
         user.name.toLowerCase().includes(args.name.toLowerCase()),
