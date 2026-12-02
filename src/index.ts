@@ -26,26 +26,26 @@ type Query {
 }
 `;
 
-const usersData = [
-  {
-    id: "1",
-    name: "Régis",
-    email: "regis@example.com",
-    age: 25,
-  },
-  {
-    id: "2",
-    name: "Alex",
-    email: "alex@example.com",
-    age: 28,
-  },
-  {
-    id: "3",
-    name: "ALEX",
-    email: "allex@example.com",
-    age: 25,
-  },
-];
+// const usersData = [
+//   {
+//     id: "1",
+//     name: "Régis",
+//     email: "regis@example.com",
+//     age: 25,
+//   },
+//   {
+//     id: "2",
+//     name: "Alex",
+//     email: "alex@example.com",
+//     age: 28,
+//   },
+//   {
+//     id: "3",
+//     name: "ALEX",
+//     email: "allex@example.com",
+//     age: 25,
+//   },
+// ];
 
 interface ContextValue extends BaseContext {
   user: {
@@ -58,20 +58,37 @@ const resolvers = {
   Query: {
     hello: () => "Bienvenue sur SocialGraph API !",
 
-    user: (_parent: unknown, args: { id: string }) => {
-      return usersData.find((user) => user.id === args.id) ?? null;
+    user: async (_parent: unknown, args: { id: string }) => {
+      return await getUserById(args.id);
     },
 
     users: async () => {
-  return await getUsers();
-},
-    usersByName: (_parent: unknown, args: { name: string }) => {
-      return usersData.filter((user) =>
-        user.name.toLowerCase().includes(args.name.toLowerCase()),
-      );
+      return await getUsers();
+    },
+    // usersByName: (_parent: unknown, args: { name: string }) => {
+    //   return usersData.filter((user) =>
+    //     user.name.toLowerCase().includes(args.name.toLowerCase()),
+    //   );
+    // },
+
+    /** Récuperation de username depuis MongoDB*/
+    usersByName: async (_parent: unknown, args: { name: string }) => {
+      return await getUsersByName(args.name);
     },
 
-    me: (
+    // me: (
+    //   _parent: unknown,
+    //   _args: Record<string, never>,
+    //   context: ContextValue,
+    // ) => {
+    //   if (!context.user) {
+    //     return null;
+    //   }
+
+    //   return usersData.find((user) => user.id === context.user?.id) ?? null;
+    // },
+
+    me: async (
       _parent: unknown,
       _args: Record<string, never>,
       context: ContextValue,
@@ -80,7 +97,7 @@ const resolvers = {
         return null;
       }
 
-      return usersData.find((user) => user.id === context.user?.id) ?? null;
+      return await getUserById(context.user.id);
     },
   },
 };
@@ -92,7 +109,7 @@ const server = new ApolloServer<ContextValue>({ typeDefs, resolvers });
 const { url } = await startStandaloneServer(server, {
   context: async () => ({
     user: {
-      id: "1",
+      id: "6b09583f037075243bedea27",
       role: "USER",
     },
   }),
