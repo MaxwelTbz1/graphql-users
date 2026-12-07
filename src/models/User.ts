@@ -14,6 +14,11 @@ const userSchema = new Schema(
       lowercase: true,
       trim: true,
     },
+    passwordHash: {
+      type: String,
+      required: true,
+      select: false,
+    },
     age: {
       type: Number,
       min: 0,
