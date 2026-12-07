@@ -13,3 +13,16 @@ export const getUsersByName = async (name: string) => {
     name: { $regex: name, $options: "i" },
   });
 };
+
+export const getUserByEmail = async (email: string) => {
+  return UserModel.findOne({ email }).select("+passwordHash");
+};
+
+export const createUser = async (data: {
+  name: string;
+  email: string;
+  age?: number;
+  passwordHash: string;
+}) => {
+  return UserModel.create(data);
+};
