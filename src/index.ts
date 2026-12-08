@@ -10,6 +10,7 @@ import {
   getUsersByName,
 } from "./services/user.service.js";
 import "dotenv/config";
+import { verifyToken } from "./utils/token.js";
 
 const typeDefs = `#graphql
   type User {
@@ -110,12 +111,36 @@ console.log("JWT_SECRET chargé :", Boolean(process.env.JWT_SECRET));
 const server = new ApolloServer<ContextValue>({ typeDefs, resolvers });
 
 const { url } = await startStandaloneServer(server, {
-  context: async () => ({
-    user: {
-      id: "6b09583f037075243bedea27",
-      role: "USER",
-    },
-  }),
+  context: async ({ req }): Promise<ContextValue> => {
+    // Récupérer le token JWT depuis l'en-tête Authorization
+    const authorization = req.headers.authorization;
+
+    if (!authorization?.startsWith("Bearer ")) {
+      return { user: null };
+    }
+
+    // Extraire le token et vérifier sa validité
+    const token = authorization.slice(7);
+    const payload = await verifyToken(token);
+
+    if (!payload) {
+      return { user: null };
+    }
+
+    // Récupérer l'utilisateur correspondant à l'ID dans le payload du token
+    const user = await getUserById(payload.userId);
+
+    if (!user) {
+      return { user: null };
+    }
+
+    return {
+      user: {
+        id: user.id,
+        role: user.role,
+      },
+    };
+  },
   listen: { port: 4000 },
 });
 
