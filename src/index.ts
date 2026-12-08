@@ -9,8 +9,8 @@ import {
   getUserById,
   getUsersByName,
 } from "./services/user.service.js";
-import "dotenv/config";
 import { verifyToken } from "./utils/token.js";
+import { register } from "./services/auth.service.js";
 
 const typeDefs = `#graphql
   type User {
@@ -26,6 +26,25 @@ type Query {
   users: [User!]!
   usersByName(name: String!): [User!]!
   me: User
+}
+
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
+type Mutation {
+  register(
+    name: String!
+    email: String!
+    age: Int
+    password: String!
+  ): AuthPayload!
+
+  login(
+    email: String!
+    password: String!
+  ): AuthPayload!
 }
 `;
 
@@ -101,6 +120,20 @@ const resolvers = {
       }
 
       return await getUserById(context.user.id);
+    },
+  },
+
+  Mutation: {
+    register: async (
+      _parent: unknown,
+      args: {
+        name: string;
+        email: string;
+        age?: number;
+        password: string;
+      },
+    ) => {
+      return register(args);
     },
   },
 };
