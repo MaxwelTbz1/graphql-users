@@ -11,6 +11,7 @@ import {
 } from "./services/user.service.js";
 import { verifyToken } from "./utils/token.js";
 import { login, register } from "./services/auth.service.js";
+import { requireRole } from "./utils/requireAuth.js";
 
 const typeDefs = `#graphql
   type User {
@@ -171,20 +172,9 @@ const resolvers = {
       args: { id: string },
       context: ContextValue,
     ) => {
-      if (!context.user) {
-        throw new Error("Unauthorized");
-      }
+      requireRole(context, "ADMIN");
 
-      // Vérifier si l'utilisateur connecté est un administrateur
-      if (context.user.role !== "ADMIN") {
-        throw new Error("Forbidden");
-      }
-
-      // return true; // Pour le moment, retourne true si les deux conditions sont satisfaites.
       return true;
-      // Supprimer l'utilisateur avec l'ID fourni
-      // const deleted = await deleteUserById(args.id);
-      // return deleted;
     },
   },
 };
