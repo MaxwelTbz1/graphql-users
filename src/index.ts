@@ -1,8 +1,8 @@
+import "dotenv/config";
 import connectDB from "./config/database.js";
 import { ApolloServer } from "@apollo/server";
 import { startStandaloneServer } from "@apollo/server/standalone";
 import type { BaseContext } from "@apollo/server";
-import "dotenv/config";
 
 import {
   getUsers,
@@ -10,7 +10,7 @@ import {
   getUsersByName,
 } from "./services/user.service.js";
 import { verifyToken } from "./utils/token.js";
-import { register } from "./services/auth.service.js";
+import { login, register } from "./services/auth.service.js";
 
 const typeDefs = `#graphql
   type User {
@@ -26,6 +26,7 @@ type Query {
   users: [User!]!
   usersByName(name: String!): [User!]!
   me: User
+  myProfile: User!
 }
 
 type AuthPayload {
@@ -45,6 +46,8 @@ type Mutation {
     email: String!
     password: String!
   ): AuthPayload!
+
+  deleteUser(id: ID!): Boolean!
 }
 `;
 
@@ -121,6 +124,18 @@ const resolvers = {
 
       return await getUserById(context.user.id);
     },
+
+    myProfile: async (
+      _parent: unknown,
+      _args: Record<string, never>,
+      context: ContextValue,
+    ) => {
+      if (!context.user) {
+        throw new Error("Unauthorized");
+      }
+
+      return await getUserById(context.user.id);
+    },
   },
 
   Mutation: {
@@ -134,6 +149,42 @@ const resolvers = {
       },
     ) => {
       return register(args);
+    },
+
+    login: async (
+      _parent: unknown,
+      args: {
+        email: string;
+        password: string;
+      },
+    ) => {
+      return login(args);
+    },
+
+    /**
+     * 1. Refuse l'accès si aucun utilisateur n'est connecté (Unauthorized).
+     * 2. Refuse l'accès si son rôle n'est pas ADMIN (Forbidden).
+     * 3. Pour le moment, retourne true si les deux conditions sont satisfaites.
+     */
+    deleteUser: async (
+      _parent: unknown,
+      args: { id: string },
+      context: ContextValue,
+    ) => {
+      if (!context.user) {
+        throw new Error("Unauthorized");
+      }
+
+      // Vérifier si l'utilisateur connecté est un administrateur
+      if (context.user.role !== "ADMIN") {
+        throw new Error("Forbidden");
+      }
+
+      // return true; // Pour le moment, retourne true si les deux conditions sont satisfaites.
+      return true;
+      // Supprimer l'utilisateur avec l'ID fourni
+      // const deleted = await deleteUserById(args.id);
+      // return deleted;
     },
   },
 };
